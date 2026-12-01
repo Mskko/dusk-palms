@@ -32,11 +32,13 @@ const BASE: ThemeSetArgs = {
 const LOOK: ThemeSetArgs = {
   ...BASE,
   style: {
+    // A little more room between lines, so long replies read easily.
+    Text: { lineHeight: 24 },
     // Section headings in sunset coral, so each section's start stands out.
     Heading: { color: '#ff9b7a', fontWeight: 'bold' },
-    UserMessage: { backgroundColor: '#2c1a46', borderColor: '#ff8f6b', borderWidth: 1, radius: 4, paddingX: 14, paddingY: 10 },
+    UserMessage: { backgroundColor: '#2c1a46b3', borderColor: '#ff8f6b', borderWidth: 1, radius: 4, paddingX: 14, paddingY: 10 },
     // Each run of Claude's words gets its own card: a violet edge to tell it from the coral one.
-    AssistantMessage: { backgroundColor: '#1d1330', borderColor: '#b48cff', borderWidth: 1, radius: 4, paddingX: 16, paddingY: 12 },
+    AssistantMessage: { backgroundColor: '#1d1330b3', borderColor: '#9a7ad6', borderWidth: 1, radius: 4, paddingX: 16, paddingY: 12 },
     ToolUse: { backgroundColor: '#1b112d', radius: 2, paddingX: 8 },
   },
 }
