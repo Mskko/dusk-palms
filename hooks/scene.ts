@@ -92,6 +92,28 @@ function bands(top: number, bottom: number, colors: string[], idPrefix: string):
 }
 
 // The upper half of a pixel disc sitting on the horizon.
+// A soft glow in pixel steps: rings that widen and fade, stacked so the middle is brightest.
+function glowRings(cx: number, cy: number, radii: number[], color: string, opacity: number, half = false): string {
+  return radii
+    .map(r => {
+      const px = new Pixels()
+      if (half) {
+        halfDisc(px, cx, cy, r, () => color)
+      } else {
+        const reach = Math.ceil(r)
+        for (let dy = -reach; dy <= reach; dy++) {
+          for (let dx = -reach; dx <= reach; dx++) {
+            if (dx * dx + dy * dy <= r * r) {
+              px.set(cx + dx, cy + dy, color)
+            }
+          }
+        }
+      }
+      return `<g opacity="${opacity}">${px.svg()}</g>`
+    })
+    .join('')
+}
+
 function halfDisc(px: Pixels, cx: number, cy: number, r: number, colorAt: (row: number) => string | undefined): void {
   for (let y = cy - r; y < cy; y++) {
     const dy = cy - y - 0.5
@@ -347,15 +369,11 @@ function build(): string {
 
   // A young crescent low in the west, just above the sun, its lit edge turned toward it.
   const moon = new Pixels()
-  const moonHalo = new Pixels()
   const MOON_X = 208
   const MOON_Y = 64
   for (let dy = -12; dy <= 12; dy++) {
     for (let dx = -12; dx <= 12; dx++) {
       const d = dx * dx + dy * dy
-      if (d <= 11.5 * 11.5) {
-        moonHalo.set(MOON_X + dx, MOON_Y + dy, "#ffd9c0")
-      }
       const inDisc = d <= 6.5 * 6.5
       const cut = (dx + 3) * (dx + 3) + (dy + 2) * (dy + 2)
       if (inDisc && cut > 6 * 6) {
@@ -371,10 +389,7 @@ function build(): string {
   }
 
   // The sun, half under the sea, striped the way old screens drew it.
-  const glow = new Pixels()
-  halfDisc(glow, SUN_X, HORIZON, 50, () => '#ff8a6b')
-  const glowInner = new Pixels()
-  halfDisc(glowInner, SUN_X, HORIZON, 36, () => '#ffa070')
+  const sunGlow = glowRings(SUN_X, HORIZON, [58, 50, 43, 36, 30], '#ff9470', 0.055, true)
   const sun = new Pixels()
   const gaps = new Set([2, 5, 9, 14])
   halfDisc(sun, SUN_X, HORIZON, 24, row => (gaps.has(row) ? undefined : mix('#ff5f7e', '#ffd987', row / 24)))
@@ -518,18 +533,11 @@ function build(): string {
   ] as const).map(([x, y, sprite, i]) => {
     const body = new Pixels()
     stamp(body, [...sprite], x, y, JELLY_INK)
-    const glow = new Pixels()
     const cx = x + Math.floor(sprite[0]!.length / 2)
     const cy = y + 2
-    const r = sprite === JELLY_BIG ? 6.5 : 4.5
-    for (let dy = -7; dy <= 7; dy++) {
-      for (let dx = -7; dx <= 7; dx++) {
-        if (dx * dx + dy * dy <= r * r) {
-          glow.set(cx + dx, cy + dy, '#ff9be0')
-        }
-      }
-    }
-    return `<g class="jelly j${i}"><g class="jglow">${glow.svg()}</g>${body.svg()}</g>`
+    const radii = sprite === JELLY_BIG ? [7.5, 5.5, 3.5] : [5.5, 4, 2.5]
+    const glow = glowRings(cx, cy, radii, '#ff9be0', 0.35)
+    return `<g class="jelly j${i}"><g class="jglow">${glow}</g>${body.svg()}</g>`
   }).join('')
 
   const leftFoam = [new Pixels(), new Pixels()] as const
@@ -572,7 +580,7 @@ function build(): string {
     '.wb{animation:wash 5s ease-in-out infinite;animation-delay:-2.5s}',
     '@keyframes wash{0%,100%{opacity:.9;transform:translateY(0)}50%{opacity:.25;transform:translateY(-1px)}}',
     '.halo{animation:halo 11s ease-in-out infinite}',
-    '@keyframes halo{0%,100%{opacity:.08}50%{opacity:.14}}',
+    '@keyframes halo{0%,100%{opacity:.25}50%{opacity:.4}}',
     // Lighthouse: the beam sweeps across and back; the lamp brightens as it faces us.
     `.beam{transform-origin:${lampX}px ${lampY}px;animation:beam 9s ease-in-out infinite}`,
     '@keyframes beam{0%,100%{transform:scaleX(1)}50%{transform:scaleX(-1)}}',
@@ -595,8 +603,8 @@ function build(): string {
     '.jelly{animation:bob 7s ease-in-out infinite alternate}',
     '.j1{animation-delay:-2s}.j2{animation-delay:-4s}.j3{animation-delay:-5.5s}.j4{animation-delay:-1s}',
     '@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}',
-    '.jglow{opacity:.16;animation:jglow 5s ease-in-out infinite}',
-    '@keyframes jglow{0%,100%{opacity:.1}50%{opacity:.24}}',
+    '.jglow{opacity:.3;animation:jglow 5s ease-in-out infinite}',
+    '@keyframes jglow{0%,100%{opacity:.2}50%{opacity:.45}}',
     // Narrow boxes: bring the palms and the sun in from the edges.
     '@media (max-aspect-ratio: 4/3){#L,#LH{transform:translateX(40px)}#R{transform:translateX(-40px)}}',
     '@media (max-aspect-ratio: 1/1){#L,#LH{transform:translateX(70px)}#R{transform:translateX(-70px)}#S,#S2,#M{transform:translateX(-20px)}}',
@@ -609,9 +617,9 @@ function build(): string {
     `<defs>${sky.defs}${sea.defs}</defs>` +
     `<!-- sky -->${sky.body}` +
     `<!-- stars -->${stars}` +
-    `<g id="M"><g class="halo" opacity="0.1">${moonHalo.svg()}</g>${moon.svg()}</g>` +
+    `<g id="M"><g class="halo">${glowRings(MOON_X, MOON_Y, [13, 10.5, 8.5], '#ffd9c0', 0.35)}</g>${moon.svg()}</g>` +
     `<g class="meteor">${meteor.svg()}</g>` +
-    `<g id="S"><g class="glow"><g opacity="0.1">${glow.svg()}</g><g opacity="0.16">${glowInner.svg()}</g></g>${sun.svg()}</g>` +
+    `<g id="S"><g class="glow">${sunGlow}</g>${sun.svg()}</g>` +
     `<g class="drift">${clouds.svg()}</g>` +
     `<g class="flock"><g class="fa">${birdsUp.svg()}</g><g class="fb">${birdsDown.svg()}</g></g>` +
     `<!-- sea -->${sea.body}${hills.svg()}${ripples.svg()}<g id="LH">${lighthouse}</g>` +
