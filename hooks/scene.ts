@@ -299,11 +299,6 @@ const DOLPHIN_TOP = [
 const DOLPHIN_DOWN = [...DOLPHIN_UP].reverse()
 const DOLPHIN_INK: Record<string, string> = { '#': '#1a0a24' }
 
-// Jellyfish glowing under the water: '#' bell, '+' its bright heart, 't' tentacles.
-const JELLY_BIG = ['.###.', '#####', '#+#+#', '.t.t.', 't.t.t', '.t.t.']
-const JELLY_SMALL = ['###', '#+#', 't.t', '.t.']
-const JELLY_INK: Record<string, string> = { '#': '#e58ad0', '+': '#ffd0f0', t: '#a8509e' }
-
 // Foam where the sea meets a dune: two dashed lines a few pixels out from the shore.
 function foam(near: Pixels, far: Pixels, from: number, to: number, topAt: (x: number) => number): void {
   for (let x = from; x < to; x++) {
@@ -405,12 +400,35 @@ function build(): string {
     shimmer[row % 2]!.span(x, y, w, color)
     row++
   }
-  const ripples = new Pixels()
-  for (let i = 0; i < 46; i++) {
-    const y = HORIZON + 2 + Math.floor(random() * (H - HORIZON - 4))
-    const x = Math.floor(random() * W)
-    ripples.span(x, y, 2 + Math.floor(random() * 6), random() < 0.5 ? '#5b2368' : '#8a3470')
+  // Waves in three bands by distance: short and slow far off, longer and livelier close in.
+  // Each band is two sets of crests that sway against each other.
+  const waveBands = [
+    { from: HORIZON + 2, to: HORIZON + 14, count: 28, len: [2, 4], colors: ['#5b2368', '#6e2a6c'] },
+    { from: HORIZON + 14, to: HORIZON + 32, count: 24, len: [3, 7], colors: ['#7a2e6c', '#8a3470'] },
+    { from: HORIZON + 32, to: H - 2, count: 20, len: [5, 11], colors: ['#8a3470', '#a8447c'] },
+  ].map(band => {
+    const sets = [new Pixels(), new Pixels()]
+    for (let i = 0; i < band.count; i++) {
+      const y = band.from + Math.floor(random() * (band.to - band.from))
+      const x = Math.floor(random() * W)
+      const w = band.len[0]! + Math.floor(random() * (band.len[1]! - band.len[0]! + 1))
+      sets[i % 2]!.span(x, y, w, band.colors[i % 4 < 2 ? 0 : 1]!)
+    }
+    return sets
+  })
+  const seaWaves = waveBands
+    .map((sets, k) => sets.map((px, j) => `<g class="wv k${k}${j ? ' rev' : ''}">${px.svg()}</g>`).join(''))
+    .join('')
+
+  // Glints: crests near the sun that catch its light and glow softly in turn.
+  const glints = [new Pixels(), new Pixels(), new Pixels()]
+  for (let i = 0; i < 21; i++) {
+    const y = HORIZON + 3 + Math.floor(random() * 26)
+    const spread = 18 + (y - HORIZON) * 1.6
+    const x = Math.round(SUN_X + (random() - 0.5) * 2 * spread)
+    glints[i % 3]!.span(x, y, 2 + Math.floor(random() * 3), random() < 0.5 ? '#ffb08a' : '#ff8f7a')
   }
+  const glintSvg = glints.map((px, k) => `<g class="gl g${k}">${px.svg()}</g>`).join('')
 
   // Long thin clouds, lit from below.
   const clouds = new Pixels()
@@ -523,23 +541,6 @@ function build(): string {
     `<g class="splash s1">${splash(DOLPHIN_X + 2)}${splash(DOLPHIN_X - 9)}</g>` +
     `<g class="splash s2">${splash(DOLPHIN_X + 28)}${splash(DOLPHIN_X + 17)}</g>`
 
-  // Jellyfish drifting under the surface, each with a soft glow around it.
-  const jellies = ([
-    [96, 158, JELLY_BIG, 0],
-    [176, 164, JELLY_SMALL, 1],
-    [204, 141, JELLY_SMALL, 2],
-    [286, 141, JELLY_BIG, 3],
-    [122, 168, JELLY_SMALL, 4],
-  ] as const).map(([x, y, sprite, i]) => {
-    const body = new Pixels()
-    stamp(body, [...sprite], x, y, JELLY_INK)
-    const cx = x + Math.floor(sprite[0]!.length / 2)
-    const cy = y + 2
-    const radii = sprite === JELLY_BIG ? [7.5, 5.5, 3.5] : [5.5, 4, 2.5]
-    const glow = glowRings(cx, cy, radii, '#ff9be0', 0.35)
-    return `<g class="jelly j${i}"><g class="jglow">${glow}</g>${body.svg()}</g>`
-  }).join('')
-
   const leftFoam = [new Pixels(), new Pixels()] as const
   const rightFoam = [new Pixels(), new Pixels()] as const
   foam(leftFoam[0], leftFoam[1], 0, 112, leftTop)
@@ -599,12 +600,16 @@ function build(): string {
     '.s1{animation-name:sp1}.s2{animation-name:sp2}',
     '@keyframes sp1{0%{opacity:0}.5%{opacity:.9}3%,100%{opacity:0}}',
     '@keyframes sp2{0%,6%{opacity:0}6.6%{opacity:.9}9.5%,100%{opacity:0}}',
-    // Jellyfish bob slowly and their glow breathes.
-    '.jelly{animation:bob 7s ease-in-out infinite alternate}',
-    '.j1{animation-delay:-2s}.j2{animation-delay:-4s}.j3{animation-delay:-5.5s}.j4{animation-delay:-1s}',
-    '@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}',
-    '.jglow{opacity:.3;animation:jglow 5s ease-in-out infinite}',
-    '@keyframes jglow{0%,100%{opacity:.2}50%{opacity:.45}}',
+    // Waves sway side to side, farther bands less and slower; glints breathe in turn.
+    '.wv{animation:6s ease-in-out infinite alternate}',
+    '.k0{animation-name:wv0;animation-duration:10s}.k1{animation-name:wv1;animation-duration:8s}.k2{animation-name:wv2;animation-duration:6.5s}',
+    '.rev{animation-direction:alternate-reverse}',
+    '@keyframes wv0{from{transform:translateX(-2px);opacity:.7}to{transform:translateX(2px);opacity:1}}',
+    '@keyframes wv1{from{transform:translateX(-4px);opacity:.7}to{transform:translateX(4px);opacity:1}}',
+    '@keyframes wv2{from{transform:translateX(-6px);opacity:.7}to{transform:translateX(6px);opacity:1}}',
+    '.gl{opacity:.5;animation:gl 5s ease-in-out infinite}',
+    '.g1{animation-delay:-1.7s}.g2{animation-delay:-3.4s}',
+    '@keyframes gl{0%,100%{opacity:.25}50%{opacity:.9}}',
     // Narrow boxes: bring the palms and the sun in from the edges.
     '@media (max-aspect-ratio: 4/3){#L,#LH{transform:translateX(40px)}#R{transform:translateX(-40px)}}',
     '@media (max-aspect-ratio: 1/1){#L,#LH{transform:translateX(70px)}#R{transform:translateX(-70px)}#S,#S2,#M{transform:translateX(-20px)}}',
@@ -622,9 +627,8 @@ function build(): string {
     `<g id="S"><g class="glow">${sunGlow}</g>${sun.svg()}</g>` +
     `<g class="drift">${clouds.svg()}</g>` +
     `<g class="flock"><g class="fa">${birdsUp.svg()}</g><g class="fb">${birdsDown.svg()}</g></g>` +
-    `<!-- sea -->${sea.body}${hills.svg()}${ripples.svg()}<g id="LH">${lighthouse}</g>` +
-    `<g id="S2"><g class="sh">${shimmer[0]!.svg()}</g><g class="sh sh2">${shimmer[1]!.svg()}</g></g>` +
-    `<g class="jellies" opacity="0.85">${jellies}</g>` +
+    `<!-- sea -->${sea.body}${hills.svg()}${seaWaves}<g id="LH">${lighthouse}</g>` +
+    `<g id="S2"><g class="sh">${shimmer[0]!.svg()}</g><g class="sh sh2">${shimmer[1]!.svg()}</g>${glintSvg}</g>` +
     `<g id="D">${dolphins}</g>` +
     `<g class="boat">${boat.svg()}</g>` +
     `<!-- palms -->` +

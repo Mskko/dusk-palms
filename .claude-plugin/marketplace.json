@@ -6,7 +6,7 @@
     {
       "name": "dusk-palms",
       "source": "./",
-      "description": "Pixel-art dusk theme: a violet sunset sky with twinkling stars, palm trees, a lighthouse, leaping dolphins and glowing jellyfish",
+      "description": "Pixel-art dusk theme: a violet sunset sky with twinkling stars, palm trees, a lighthouse, leaping dolphins and a gently moving sea",
       "engines": { "claude-code": ">=2.1.330" }
     }
   ]

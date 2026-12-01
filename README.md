@@ -8,7 +8,7 @@ Claude Code 데스크톱 앱용 도트(픽셀아트) 노을 테마예요.
 
 - 초승달, 별똥별, 날아가는 새 떼
 - 수평선을 지나가는 돛단배와 빛을 비추는 등대
-- 뛰어오르는 돌고래와 바다 속에서 빛나는 해파리
+- 뛰어오르는 돌고래, 멀고 가까운 곳에서 다르게 흔들리는 물결, 노을빛에 반짝이는 수면
 
 색상은 보라와 노을 코랄 톤의 다크 테마예요. 메시지는 테두리가 있는 카드로 보이고, 제목은 코랄색으로 강조돼요.
 
@@ -59,7 +59,7 @@ MIT
 
 # dusk-palms (English)
 
-A pixel-art dusk theme for the Claude Code desktop app: a violet sunset sky with twinkling stars, palm trees on the shore, a lighthouse, a sailboat, leaping dolphins and glowing jellyfish.
+A pixel-art dusk theme for the Claude Code desktop app: a violet sunset sky with twinkling stars, palm trees on the shore, a lighthouse, a sailboat, leaping dolphins and a sea of gently swaying waves that catch the sunset.
 
 Requires Claude Code 2.1.330 or later. The theme shows in Code tab sessions of the Claude desktop app.
 
