@@ -4,6 +4,8 @@
 const W = 320
 const H = 180
 const HORIZON = 124
+// Where the sun sets: everything lit by it is lit on the side that faces this column.
+const SUN_X = 236
 
 // A small seeded random source, so the stars land in the same places every load.
 function seeded(seed: number): () => number {
@@ -195,7 +197,7 @@ function palm(
     trunk.span(x, y, w, TRUNK)
     // Notches every few rows, lit on the side facing the sun.
     if (i % 3 === 1) {
-      trunk.set(lean > 0 ? x : x + w - 1, y, RING)
+      trunk.set(baseX < SUN_X ? x + w - 1 : x, y, RING)
     }
     topX = x
   }
@@ -369,7 +371,6 @@ function build(): string {
   }
 
   // The sun, half under the sea, striped the way old screens drew it.
-  const SUN_X = 236
   const glow = new Pixels()
   halfDisc(glow, SUN_X, HORIZON, 50, () => '#ff8a6b')
   const glowInner = new Pixels()
@@ -470,7 +471,7 @@ function build(): string {
 
   // Two dolphins leaping in the middle distance, closer than the boat, so they can be this big;
   // the water hides what is below their line.
-  const DOLPHIN_X = 146
+  const DOLPHIN_X = 92
   const WATER = 146
   const dolphinFrames = (dx: number) =>
     [
