@@ -1,0 +1,10 @@
+{
+  "name": "dusk-palms",
+  "version": "1.0.0",
+  "description": "Pixel-art dusk theme: a violet sunset sky with twinkling stars, palm trees, a lighthouse, leaping dolphins and glowing jellyfish",
+  "author": { "name": "Mskko" },
+  "homepage": "https://github.com/Mskko/dusk-palms",
+  "repository": "https://github.com/Mskko/dusk-palms",
+  "license": "MIT",
+  "keywords": ["theme", "pixel-art", "sunset", "backdrop"]
+}

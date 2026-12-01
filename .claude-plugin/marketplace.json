@@ -1,0 +1,13 @@
+{
+  "name": "dusk-palms",
+  "owner": { "name": "Mskko" },
+  "description": "A pixel-art dusk theme for Claude Code",
+  "plugins": [
+    {
+      "name": "dusk-palms",
+      "source": "./",
+      "description": "Pixel-art dusk theme: a violet sunset sky with twinkling stars, palm trees, a lighthouse, leaping dolphins and glowing jellyfish",
+      "engines": { "claude-code": ">=2.1.330" }
+    }
+  ]
+}
