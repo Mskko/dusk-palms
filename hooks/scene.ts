@@ -343,11 +343,11 @@ function build(): string {
     stars += '</g>'
   })
 
-  // A crescent moon high on the left, its lit edge turned toward the set sun.
+  // A young crescent low in the west, just above the sun, its lit edge turned toward it.
   const moon = new Pixels()
   const moonHalo = new Pixels()
-  const MOON_X = 64
-  const MOON_Y = 30
+  const MOON_X = 208
+  const MOON_Y = 64
   for (let dy = -12; dy <= 12; dy++) {
     for (let dx = -12; dx <= 12; dx++) {
       const d = dx * dx + dy * dy
@@ -468,27 +468,38 @@ function build(): string {
     `<g class="lamp">${lampGlow.svg()}</g>` +
     tower.svg()
 
-  // Two dolphins leaping just left of the sun, now and then; the water hides what is below it.
-  const DOLPHIN_X = 166
+  // Two dolphins leaping in the middle distance, closer than the boat, so they can be this big;
+  // the water hides what is below their line.
+  const DOLPHIN_X = 146
+  const WATER = 146
   const dolphinFrames = (dx: number) =>
     [
-      ['du', DOLPHIN_UP, HORIZON - 6],
-      ['dt', DOLPHIN_TOP, HORIZON - 4],
-      ['dd', DOLPHIN_DOWN, HORIZON - 6],
+      ['du', DOLPHIN_UP, WATER - 6],
+      ['dt', DOLPHIN_TOP, WATER - 4],
+      ['dd', DOLPHIN_DOWN, WATER - 6],
     ].map(([cls, sprite, y]) => {
       const px = new Pixels()
-      stamp(px, sprite as string[], DOLPHIN_X + dx, y as number, DOLPHIN_INK)
+      // Dark body, with its upper edge lit by the sunset so it reads against the water.
+      const rows = sprite as string[]
+      rows.forEach((line, r) =>
+        [...line].forEach((cell, c) => {
+          if (cell === '#') {
+            const lit = r === 0 || rows[r - 1]![c] !== '#'
+            px.set(DOLPHIN_X + dx + c, (y as number) + r, lit ? '#e0789a' : DOLPHIN_INK['#']!)
+          }
+        }),
+      )
       return `<g class="${cls}">${px.svg()}</g>`
     }).join('')
   const splash = (x: number) => {
     const px = new Pixels()
     for (const [dx, dy] of [[0, 0], [2, -1], [4, 0], [1, -2], [3, -2], [-1, -1], [5, -1]] as const) {
-      px.set(x + dx, HORIZON + 1 + dy, dy === -2 ? '#ffe6ee' : '#f0a8c4')
+      px.set(x + dx, WATER + 1 + dy, dy === -2 ? '#ffe6ee' : '#f0a8c4')
     }
     return px.svg()
   }
   const dolphins =
-    `<defs><clipPath id="abovewater"><rect x="0" y="0" width="${W}" height="${HORIZON + 1}"/></clipPath></defs>` +
+    `<defs><clipPath id="abovewater"><rect x="0" y="0" width="${W}" height="${WATER + 1}"/></clipPath></defs>` +
     `<g clip-path="url(#abovewater)">` +
     `<g class="dolphin">${dolphinFrames(0)}</g>` +
     `<g class="dolphin d2">${dolphinFrames(-11)}</g>` +
@@ -498,7 +509,7 @@ function build(): string {
 
   // Jellyfish drifting under the surface, each with a soft glow around it.
   const jellies = ([
-    [140, 150, JELLY_BIG, 0],
+    [96, 158, JELLY_BIG, 0],
     [176, 164, JELLY_SMALL, 1],
     [204, 141, JELLY_SMALL, 2],
     [286, 141, JELLY_BIG, 3],
@@ -586,9 +597,9 @@ function build(): string {
     '.jglow{opacity:.16;animation:jglow 5s ease-in-out infinite}',
     '@keyframes jglow{0%,100%{opacity:.1}50%{opacity:.24}}',
     // Narrow boxes: bring the palms and the sun in from the edges.
-    '@media (max-aspect-ratio: 4/3){#L,#M,#LH{transform:translateX(40px)}#R{transform:translateX(-40px)}}',
-    '@media (max-aspect-ratio: 1/1){#L,#M,#LH{transform:translateX(70px)}#R{transform:translateX(-70px)}#S,#S2,#D{transform:translateX(-20px)}}',
-    '@media (max-aspect-ratio: 3/4){#L,#M,#LH{transform:translateX(95px)}#R{display:none}#S,#S2,#D{transform:translateX(-45px)}}',
+    '@media (max-aspect-ratio: 4/3){#L,#LH{transform:translateX(40px)}#R{transform:translateX(-40px)}}',
+    '@media (max-aspect-ratio: 1/1){#L,#LH{transform:translateX(70px)}#R{transform:translateX(-70px)}#S,#S2,#M{transform:translateX(-20px)}}',
+    '@media (max-aspect-ratio: 3/4){#L,#LH{transform:translateX(95px)}#R{display:none}#S,#S2,#M{transform:translateX(-45px)}}',
   ].join('')
 
   return (
